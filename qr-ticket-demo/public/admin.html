@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Admin — QR Ticket Demo</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 1000px; margin: 1.5rem auto;
+         padding: 0 1rem; }
+  h1 { font-size: 1.3rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #ddd;
+           vertical-align: top; }
+  th { background: rgba(0,0,0,0.05); }
+  code { font-size: 0.8rem; word-break: break-all; }
+  .paid { color: #0f5132; }
+  .pending { color: #664d03; }
+  .used { color: #842029; }
+  .unused { color: #084298; }
+  .warn { background: #fff3cd; color: #664d03; border: 1px solid #ffe69c;
+          padding: 0.5rem 0.8rem; border-radius: 6px; font-size: 0.85rem;
+          margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+  <h1>All tickets</h1>
+  <div class="warn">
+    No authentication on this page. Password-protect before any real deployment.
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Created</th><th>Name</th><th>Phone</th><th>Amount</th>
+        <th>Payment</th><th>Ticket</th><th>Used at</th><th>ID</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+<script>
+  (async () => {
+    const rows = await fetch('/api/tickets').then(r => r.json());
+    const tbody = document.getElementById('rows');
+    const fmt = s => s ? new Date(s).toLocaleString() : '';
+    tbody.innerHTML = rows.map(t => `
+      <tr>
+        <td>${fmt(t.created_at)}</td>
+        <td>${t.registration_name ?? ''}</td>
+        <td>${t.phone_number ?? ''}</td>
+        <td>${t.amount_paid ?? ''}</td>
+        <td class="${t.payment_status}">${t.payment_status}</td>
+        <td class="${t.ticket_status}">${t.ticket_status}</td>
+        <td>${fmt(t.used_at)}</td>
+        <td><code>${t.id}</code></td>
+      </tr>
+    `).join('');
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "qr-ticket-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Demo: payment -> QR ticket -> gate scan. Mock payment + mock WhatsApp.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --experimental-sqlite server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "qrcode": "^1.5.4"
+  }
+}

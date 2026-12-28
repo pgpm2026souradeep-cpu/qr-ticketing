@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ticket Confirmed — QR Ticket Demo</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 2rem auto;
+         padding: 0 1rem; text-align: center; }
+  h1 { font-size: 1.4rem; }
+  img.qr { width: 240px; height: 240px; margin: 1rem auto; display: block;
+           background: white; padding: 0.5rem; border-radius: 8px; }
+  code { word-break: break-all; font-size: 0.85rem; }
+  .note { background: #e7f1ff; color: #084298; border: 1px solid #b6d4fe;
+          padding: 0.6rem 0.8rem; border-radius: 6px; font-size: 0.85rem;
+          margin-top: 1rem; text-align: left; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+  <h1>Payment successful</h1>
+  <p>Your event ticket is below.</p>
+  <img id="qr" class="qr" alt="Ticket QR" />
+  <p>Ticket ID: <code id="tid"></code></p>
+  <div class="note">
+    In production, this QR would be sent to you via WhatsApp instead of shown here.
+  </div>
+  <p style="margin-top:1.5rem;">
+    <a href="/">Register another</a> · <a href="/admin.html">Admin list</a>
+  </p>
+
+<script>
+  (async () => {
+    const id = new URLSearchParams(location.search).get('id');
+    if (!id) { document.body.innerHTML = '<p>Missing ticket id.</p>'; return; }
+    document.getElementById('tid').textContent = id;
+    const res = await fetch('/api/tickets/' + encodeURIComponent(id)).then(r => r.json());
+    if (res.qrDataUrl) document.getElementById('qr').src = res.qrDataUrl;
+  })();
+</script>
+</body>
+</html>

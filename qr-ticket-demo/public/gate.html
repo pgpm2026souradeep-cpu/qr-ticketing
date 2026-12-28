@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Gate Scanner — QR Ticket Demo</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.10/html5-qrcode.min.js"></script>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 1.5rem auto;
+         padding: 0 1rem; }
+  h1 { font-size: 1.3rem; }
+  #reader { width: 100%; }
+  #result { margin-top: 1rem; padding: 1rem; border-radius: 8px; font-size: 1rem; }
+  .approved { background: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; }
+  .used     { background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; }
+  .invalid  { background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; }
+  .unpaid   { background: #fff3cd; color: #664d03; border: 1px solid #ffe69c; }
+  .fallback { margin-top: 1rem; }
+  .fallback input { width: 70%; padding: 0.4rem; font-size: 0.95rem; }
+  .fallback button { padding: 0.4rem 0.8rem; }
+  .muted { color: #666; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+  <h1>Gate scanner</h1>
+  <p class="muted">Point the camera at a ticket QR, or type the ID manually.</p>
+  <div id="reader"></div>
+
+  <div class="fallback">
+    <input id="manualId" placeholder="Ticket ID" />
+    <button id="manualBtn">Validate</button>
+  </div>
+
+  <div id="result" hidden></div>
+
+<script>
+  const resultEl = document.getElementById('result');
+
+  async function validate(ticketId) {
+    if (!ticketId) return;
+    const res = await fetch('/api/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticketId }),
+    }).then(r => r.json());
+    resultEl.hidden = false;
+    resultEl.className = res.status;
+    let html = `<strong>${res.message}</strong>`;
+    if (res.name) html += `<br>Name: ${res.name}`;
+    if (res.used_at) html += `<br>Used at: ${new Date(res.used_at).toLocaleString()}`;
+    html += `<br><span class="muted">ID: ${ticketId}</span>`;
+    resultEl.innerHTML = html;
+  }
+
+  document.getElementById('manualBtn').addEventListener('click', () => {
+    validate(document.getElementById('manualId').value.trim());
+  });
+
+  let lastScanned = null;
+  let lastScanTs = 0;
+  function onScan(decodedText) {
+    const now = Date.now();
+    // debounce identical scans within 3s to avoid the same code firing repeatedly
+    if (decodedText === lastScanned && (now - lastScanTs) < 3000) return;
+    lastScanned = decodedText;
+    lastScanTs = now;
+    validate(decodedText);
+  }
+
+  if (window.Html5Qrcode) {
+    const scanner = new Html5Qrcode('reader');
+    Html5Qrcode.getCameras().then(cameras => {
+      if (!cameras || !cameras.length) {
+        document.getElementById('reader').innerHTML =
+          '<p class="muted">No camera available — use the manual field below.</p>';
+        return;
+      }
+      const camId = cameras[cameras.length - 1].id; // prefer rear on mobile
+      scanner.start(camId, { fps: 10, qrbox: 240 }, onScan, () => {}).catch(err => {
+        document.getElementById('reader').innerHTML =
+          '<p class="muted">Camera start failed: ' + err + '. Use the manual field.</p>';
+      });
+    }).catch(err => {
+      document.getElementById('reader').innerHTML =
+        '<p class="muted">Camera access denied: ' + err + '. Use the manual field.</p>';
+    });
+  }
+</script>
+</body>
+</html>

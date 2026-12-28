@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Register &amp; Pay — QR Ticket Demo</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; }
+  label { display: block; margin-top: 1rem; font-size: 0.9rem; }
+  input { width: 100%; padding: 0.5rem; font-size: 1rem; margin-top: 0.25rem; box-sizing: border-box; }
+  button { margin-top: 1.25rem; padding: 0.6rem 1rem; font-size: 1rem; width: 100%; cursor: pointer; }
+  .demo-banner { background: #fff3cd; color: #664d03; border: 1px solid #ffe69c;
+                 padding: 0.6rem 0.8rem; border-radius: 6px; font-size: 0.85rem; }
+  .row { display: flex; gap: 0.5rem; margin-top: 1rem; font-size: 0.85rem; }
+  .row a { color: inherit; }
+</style>
+</head>
+<body>
+  <h1>Event Ticket Registration</h1>
+  <div class="demo-banner">
+    DEMO MODE — no real payment is processed. Clicking "Simulate Payment"
+    stands in for a real gateway callback.
+  </div>
+
+  <form id="regForm">
+    <label>Name
+      <input name="name" required autocomplete="name" />
+    </label>
+    <label>Phone number
+      <input name="phone" required inputmode="tel" autocomplete="tel" placeholder="+91…" />
+    </label>
+    <label>Amount (INR)
+      <input name="amount" type="number" value="500" min="0" />
+    </label>
+    <button type="submit">Register &amp; Simulate Payment</button>
+  </form>
+
+  <div class="row">
+    <a href="/gate.html">Gate scanner</a>
+    <span>·</span>
+    <a href="/admin.html">Admin list</a>
+  </div>
+
+<script>
+  document.getElementById('regForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const body = Object.fromEntries(fd.entries());
+
+    const pay = await fetch('/api/pay', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }).then(r => r.json());
+
+    if (!pay.ticketId) return alert('Registration failed');
+
+    // Simulate gateway webhook.
+    await fetch('/api/payment-webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticketId: pay.ticketId }),
+    });
+
+    window.location.href = '/confirmation.html?id=' + encodeURIComponent(pay.ticketId);
+  });
+</script>
+</body>
+</html>
